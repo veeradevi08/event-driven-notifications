@@ -1,6 +1,6 @@
 # Event-Driven Notification Service
 
-**Features** (all 25 requirements covered):
+**Features**:
 - REST API + Swagger at `/docs`
 - POST `/api/events` → 202, publishes to RabbitMQ
 - Consumer with preference filtering, simulation dispatch, logs with corr_id
