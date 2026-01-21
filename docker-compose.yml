@@ -1,0 +1,54 @@
+version: '3.8'  # you can keep it or remove — it's ignored anyway
+
+services:
+  notification-service:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      MQ_HOST: rabbitmq
+      MQ_PORT: 5672
+      MQ_USER: guest
+      MQ_PASS: guest
+      MQ_NOTIFICATION_QUEUE: notification_events
+      MQ_DLQ: notification_dlq
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_TTL: 3600
+      RETRY_ATTEMPTS: 3
+      BACKOFF_BASE: 5
+    depends_on:
+      - redis
+      - rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket; s=socket.socket(); s.connect(('localhost',8080)); s.close()\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+      # ^ This uses only built-in Python — no curl, no wget needed
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+      # ↑ Official / correct redis healthcheck
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    
